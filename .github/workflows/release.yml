@@ -14,7 +14,7 @@ permissions:
 jobs:
   build:
     name: Build ${{ matrix.name }}
-    runs-on: macos-14
+    runs-on: macos-26-intel
 
     strategy:
       fail-fast: false
@@ -37,7 +37,9 @@ jobs:
           submodules: recursive
 
       - name: Set up Xcode Version
-        run: sudo xcode-select -s /Applications/Xcode_15.4.app
+        run: |
+          xcodebuild -version
+          xcrun --sdk iphoneos --show-sdk-path
 
       - name: Set up JDK 8
         uses: actions/setup-java@v4
@@ -49,8 +51,7 @@ jobs:
       - name: Install Dependencies
         run: |
           brew install ldid wget make
-          sudo mkdir -p /usr/local/bin
-          sudo ln -sf /opt/homebrew/bin/gmake /usr/local/bin/gmake
+          echo "$(brew --prefix make)/bin" >> "$GITHUB_PATH"
 
       - name: Verify Voice Chat OpenAL
         run: |
