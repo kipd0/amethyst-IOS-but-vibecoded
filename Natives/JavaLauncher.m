@@ -24,6 +24,7 @@
 
 extern char **environ;
 extern void AASDL_SetMainReady(void);
+extern void AASDL_InstallMobileGluesHooks(void);
 
 BOOL validateVirtualMemorySpace(size_t size) {
     size <<= 20; // convert to MB
@@ -390,6 +391,15 @@ int launchJVM(
             1
         );
 
+        // Minecraft 26.3 uses SDL3 instead of the legacy GLFW bridge.
+        // Keep the new EGL path restricted to explicit MobileGlues profiles.
+        const char *mc263GL = getenv("AMETHYST_MC263_OPENGL");
+        if (isMinecraft263Launch &&
+            [renderer isEqualToString:@ RENDERER_NAME_MOBILEGLUES] &&
+            (!mc263GL || strcmp(mc263GL, "0") != 0)) {
+            AASDL_InstallMobileGluesHooks();
+        }
+
         // Setup gameDir
         gameDir =
             [NSString
@@ -631,12 +641,20 @@ int launchJVM(
                 RENDERER_NAME_MTL_ANGLE;
         }
 
-        margv[++margc] =
-            [NSString
-                stringWithFormat:
-                    @"-Dorg.lwjgl.opengl.libname=%s",
-                    glLibName]
-                .UTF8String;
+        if (isMinecraft263Launch &&
+            !strcmp(glLibName, RENDERER_NAME_MOBILEGLUES)) {
+            // LWJGL and the SDL EGL bridge must resolve the same Mach-O image.
+            margv[++margc] =
+                [NSString stringWithFormat:@"-Dorg.lwjgl.opengl.libname=%@/Frameworks/%s",
+                    NSBundle.mainBundle.bundlePath, glLibName].UTF8String;
+        } else {
+            margv[++margc] =
+                [NSString
+                    stringWithFormat:
+                        @"-Dorg.lwjgl.opengl.libname=%s",
+                        glLibName]
+                    .UTF8String;
+        }
     }
 
     NSString *librariesPath =

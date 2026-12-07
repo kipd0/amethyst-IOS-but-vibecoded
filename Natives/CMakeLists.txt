@@ -100,6 +100,7 @@ add_executable(AngelAuraAmethyst
   main_hook.m
   JavaLauncher.m
   MC263Compat.m
+  MC263GLBridge.m
   external/fishhook/fishhook.c
   UIKit+hook.m
 
