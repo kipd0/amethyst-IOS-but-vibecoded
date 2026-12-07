@@ -306,22 +306,25 @@ jre: native
 	echo '[Amethyst v$(VERSION)] jre - end'
 
 dep_mg:
-	echo '[Amethyst v$(VERSION)] dep_mg - start'
+	echo '[Amethyst v$(VERSION)] dep_mg - start (MobileGlues 2.0.1)'
 	mkdir -p $(WORKINGDIR)/mobileglues
-	cd $(WORKINGDIR)/mobileglues && cmake \
-		-DMACOS="1" \
-		-DCMAKE_CROSSCOMPILING=true \
-		-DCMAKE_SYSTEM_NAME=Darwin \
-		-DCMAKE_SYSTEM_PROCESSOR=aarch64 \
+	curl -fsSL --retry 3 -o $(WORKINGDIR)/mobileglues/ios.toolchain.cmake \
+		https://raw.githubusercontent.com/leetal/ios-cmake/b36d5bce6f9a2d11d9f144bd5882ba31cfdca420/ios.toolchain.cmake
+	cmake -S $(SOURCEDIR)/Natives/external/MobileGlues/MobileGlues-cpp \
+		-B $(WORKINGDIR)/mobileglues \
+		-DCMAKE_TOOLCHAIN_FILE=$(WORKINGDIR)/mobileglues/ios.toolchain.cmake \
+		-DCMAKE_BUILD_TYPE=RelWithDebInfo \
+		-DSTATICLIB=OFF \
+		-DMACOS=ON \
+		-DPLATFORM=OS64 \
+		-DDEPLOYMENT_TARGET=14.0 \
 		-DCMAKE_OSX_SYSROOT="$(SDKPATH)" \
-		-DCMAKE_OSX_ARCHITECTURES=arm64 \
-		-DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
-		-DCMAKE_C_FLAGS="-arch arm64" \
-		$(SOURCEDIR)/Natives/external/MobileGlues/src/main/cpp/
+		-DCMAKE_C_FLAGS=-Wno-error=implicit-function-declaration
 
 	cmake --build $(WORKINGDIR)/mobileglues --config RelWithDebInfo -j$(JOBS) --target mobileglues
 	cp $(WORKINGDIR)/mobileglues/libmobileglues.dylib $(WORKINGDIR)/libmobileglues.dylib
-	cp $(SOURCEDIR)/Natives/external/MobileGlues/src/main/cpp/libraries/ios/libspirv-cross-c-shared.0.dylib $(WORKINGDIR)/libspirv-cross-c-shared.0.dylib
+	# MobileGlues 2.0.1 links SPIRV-Cross statically; the old dylib is no longer needed.
+	rm -f $(WORKINGDIR)/libspirv-cross-c-shared.0.dylib
 	echo '[Amethyst v$(VERSION)] dep_mg - end'
 
 assets:

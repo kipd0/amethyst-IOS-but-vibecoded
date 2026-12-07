@@ -2,7 +2,7 @@ name: Development Build
 
 on:
   push:
-    branches: [ "main" ]
+    branches: [ "main", "26.3-optimization" ]
   workflow_dispatch:
 
 jobs:
